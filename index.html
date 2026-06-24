@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인천영종구노인인력개발센터 — 참여자 선발 시스템</title>
+<style>
+  :root {
+    --ink: #1f2421;
+    --ink-soft: #4a534c;
+    --ink-faint: #8a9189;
+    --paper: #fbfaf6;
+    --paper-raised: #ffffff;
+    --line: #d8dcd2;
+    --line-strong: #aab2a3;
+    --stamp: #2f5d4f;
+    --stamp-soft: #e7efe9;
+    --stamp-text: #1d4338;
+    --accent: #b3531f;
+    --accent-soft: #f5e6da;
+    --accent-text: #6b3211;
+    --radius: 3px;
+    --serif: "Noto Serif KR", "Nanum Myeongjo", Georgia, serif;
+    --sans: "Pretendard", "Noto Sans KR", -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    font-family: var(--sans);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+
+  /* ---------- 메인/인트로 화면 플러터링 UI 스타일 ---------- */
+  #intro-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #0a120e;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+
+  #intro-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  #canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    cursor: crosshair;
+  }
+
+  .intro-overlay {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    height: 100%;
+    padding: 60px 20px;
+    pointer-events: none;
+  }
+
+  .intro-subtitle {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 1.1rem;
+    letter-spacing: 0.25em;
+    font-family: var(--sans);
+    margin-top: 20px;
+    text-align: center;
+    font-weight: 300;
+  }
+
+  .intro-buttons {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+    max-width: 840px;
+    justify-content: center;
+    margin-top: 30px;
+    margin-bottom: 0;
+    pointer-events: auto;
+  }
+
+  .intro-rect-btn {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 0px; 
+    color: #ffffff;
+    padding: 28px 20px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .intro-rect-btn:hover {
+    background: rgba(100, 220, 150, 0.08);
+    border-color: rgba(100, 220, 150, 0.6);
+    box-shadow: 0 0 20px rgba(100, 220, 150, 0.15);
+    transform: translateY(-4px);
+  }
+
+  .intro-rect-btn .btn-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+
+  .intro-rect-btn .btn-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    font-weight: 400;
+  }
+
+  .intro-rect-btn:hover .btn-sub {
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  #intro-screen .hint {
+    color: rgba(255, 255, 255, 0.3);
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    user-select: none;
+    margin-top: auto;
+  }
+
+  /* ---------- 평가표 문서 내부 스타일 ---------- */
+  .doc {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+  }
+
+  .doc-head {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .doc-head .label {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    margin: 0 0 6px;
+  }
+
+  .doc-head h1 {
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .doc-head .meta {
+    text-align: right;
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+
+  .program-select {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding: 4px;
+    background: var(--paper-raised);
+  }
+
+  .program-btn {
+    flex: 1;
+    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    cursor: pointer;
+    border-radius: 2px;
+    line-height: 1.4;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .program-btn.active {
+    background: var(--stamp);
+    color: #fff;
+  }
+
+  .program-btn:not(.active):hover {
+    background: var(--stamp-soft);
+  }
+
+  .participant-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 32px;
+    padding: 16px 20px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.03em;
+  }
+
+  .field input[type="text"] {
+    border: none;
+    border-bottom: 1px solid var(--line-strong);
+    background: transparent;
+    font-size: 15px;
+    font-family: var(--sans);
+    padding: 4px 2px;
+    width: 160px;
+    color: var(--ink);
+  }
+
+  .field input[type="text"]:focus {
+    outline: none;
+    border-bottom-color: var(--stamp);
+  }
+
+  .section {
+    margin-bottom: 30px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+
+  .section-head .title {
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .section-head .points {
+    font-size: 13px;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .item-card {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+
+  .item-card .item-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 2px;
+  }
+
+  .item-card .item-desc {
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin: 0 0 10px;
+  }
+
+  /* 질문 예시 박스 스타일 */
+  .question-box {
+    margin: 8px 0 14px 0;
+    padding: 10px 14px;
+    background: var(--paper);
+    border-left: 3px solid var(--stamp);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .question-group {
+    margin-bottom: 6px;
+  }
+  .question-group:last-child {
+    margin-bottom: 0;
+  }
+  .question-group-title {
+    font-weight: 700;
+    font-size: 12px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .choice-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .choice-btn {
+    flex: 1;
+    min-width: 90px;
+    padding: 9px 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+    border-radius: 2px;
+    font-size: 13px;
+    font-family: var(--sans);
+    color: var(--ink-soft);
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+
+  .choice-btn:hover {
+    border-color: var(--stamp);
+  }
+
+  .choice-btn.selected {
+    background: var(--stamp);
+    border-color: var(--stamp);
+    color: #fff;
+  }
+
+  .choice-btn .pt {
+    display: block;
+    font-size: 11px;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 13px 18px;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+
+  .check-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--stamp);
+    flex-shrink: 0;
+  }
+
+  .check-row .check-label {
+    flex: 1;
+    font-size: 14px;
+  }
+
+  .check-row .check-desc {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-top: 2px;
+  }
+
+  .check-row .check-pt {
+    font-size: 12px;
+    color: var(--stamp-text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .note {
+    font-size: 11px;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border-left: 2px solid var(--accent);
+    padding: 6px 10px;
+    margin-top: 8px;
+    border-radius: 0;
+  }
+
+  .total-block {
+    margin-top: 36px;
+    padding: 24px 28px;
+    background: var(--stamp-soft);
+    border: 1px solid var(--stamp);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .total-block .total-label {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--stamp-text);
+  }
+
+  .total-block .total-score {
+    font-family: var(--serif);
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--stamp-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .total-block .total-max {
+    font-size: 15px;
+    color: var(--stamp-text);
+    opacity: 0.7;
+  }
+
+  .breakdown {
+    margin-top: 20px;
+    padding: 18px 22px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  .breakdown .line {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px dotted var(--line);
+  }
+
+  .breakdown .line:last-child {
+    border-bottom: none;
+  }
+
+  .breakdown .line.subtotal {
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom: none;
+    border-top: 1px solid var(--line-strong);
+    margin-top: 4px;
+    padding-top: 8px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+
+  .btn-secondary {
+    padding: 10px 18px;
+    border: 1px solid var(--line-strong);
+    background: var(--paper-raised);
+    border-radius: 2px;
+    font-size: 13px;
+    font-family: var(--sans);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .btn-secondary.copied {
+    background: var(--stamp);
+    border-color: var(--stamp);
+    color: #fff;
+  }
+
+  .footer-note {
+    margin-top: 32px;
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    .doc { padding: 24px 16px 60px; }
+    .participant-row { flex-wrap: wrap; }
+    .doc-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .doc-head .meta { text-align: left; }
+    .intro-buttons { flex-direction: column; gap: 12px; width: 90%; }
+    .intro-rect-btn { padding: 18px 12px; }
+  }
+
+  /* ---------- 프린트 출력 스타일 제어 ---------- */
+  @media print {
+    .doc-head, .program-select, .participant-row, #form-root, .section:not(#memo-section), .actions, .footer-note, #intro-screen {
+      display: none !important;
+    }
+    #memo-section {
+      display: block !important;
+      margin-top: 24px;
+      page-break-inside: avoid;
+    }
+    #memo {
+      border: 1px solid var(--line) !important;
+      background: transparent !important;
+      color: var(--ink) !important;
+      height: auto !important;
+      resize: none !important;
+    }
+    .total-block { margin-top: 0; }
+    body, .doc { padding: 0; margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="intro-screen">
+  <canvas id="canvas"></canvas>
+  <div class="intro-overlay">
+    <p class="intro-subtitle">노인일자리 및 사회활동 지원사업 선발시스템</p>
+    
+    <div class="intro-buttons">
+      <button class="intro-rect-btn" data-program="public">
+        <span class="btn-title">공익활동</span>
+        <span class="btn-sub">공공형 사업</span>
+      </button>
+      <button class="intro-rect-btn" data-program="capacity">
+        <span class="btn-title">역량활용</span>
+        <span class="btn-sub">사회서비스형 사업</span>
+      </button>
+      <button class="intro-rect-btn" data-program="community">
+        <span class="btn-title">공동체사업단</span>
+        <span class="btn-sub">민간형 사업</span>
+      </button>
+    </div>
+    
+    <p class="hint">마우스를 가져가면 글자가 퍼졌다가 다시 모입니다</p>
+  </div>
+</div>
+
+<div class="doc">
+  <div class="doc-head">
+    <div>
+      <p class="label">노인일자리 및 사회활동 지원사업</p>
+      <h1>참여자 선발 평가표</h1>
+    </div>
+    <div class="meta" id="today-date"></div>
+  </div>
+
+  <div class="program-select">
+    <button class="program-btn active" data-program="public">공익활동<br>(공공형)</button>
+    <button class="program-btn" data-program="capacity">역량활용<br>(사회서비스형)</button>
+    <button class="program-btn" data-program="community">공동체사업단<br>(민간형)</button>
+  </div>
+
+  <div class="participant-row">
+    <div class="field">
+      <label>참여자 성명</label>
+      <input type="text" id="p-name" placeholder="홍길동" />
+    </div>
+    <div class="field">
+      <label>지원 사업단</label>
+      <input type="text" id="p-team" placeholder="예: 시니어바람개비보안관" />
+    </div>
+    <div class="field">
+      <label>평가일</label>
+      <input type="text" id="p-date" placeholder="2026-00-00" />
+    </div>
+  </div>
+
+  <div id="form-root"></div>
+
+  <div class="section" id="memo-section">
+    <div class="section-head"><span class="title">메모</span></div>
+    <textarea id="memo" rows="4" placeholder="면접 중 특이사항, 증빙서류 확인 필요 항목, 추가 의견 등을 자유롭게 기록하세요." style="width:100%; resize:vertical; padding:12px 14px; border-radius:var(--radius); border:1px solid var(--line); background:var(--paper-raised); font-family:var(--sans); font-size:14px; color:var(--ink); line-height:1.6;"></textarea>
+  </div>
+
+  <div class="total-block">
+    <span class="total-label">총점</span>
+    <div>
+      <span class="total-score" id="total-score">0</span>
+      <span class="total-max" id="total-max">/ 100점</span>
+    </div>
+  </div>
+
+  <div class="breakdown" id="breakdown"></div>
+
+  <div class="actions">
+    <button class="btn-secondary" id="print-btn">평가표 인쇄 / PDF 저장</button>
+    <button class="btn-secondary" id="copy-btn">카카오톡 붙여넣기용 복사</button>
+    <button class="btn-secondary" id="reset-btn">초기화</button>
+    <button class="btn-secondary" id="to-main-btn" style="background: var(--stamp-soft); color: var(--stamp-text); border-color: var(--stamp); font-weight: 600;">처음 화면으로 (사업 재선택)</button>
+  </div>
+
+  <p class="footer-note">2026년 노인일자리 및 사회활동지원사업 선발기준표 기준 · 내부 검토용 자동 산출 결과이며 최종 선발은 위원회 심의를 따름</p>
+</div>
+
+<script>
+const today = new Date();
+document.getElementById('today-date').textContent =
+  today.getFullYear() + '.' + String(today.getMonth()+1).padStart(2,'0') + '.' + String(today.getDate()).padStart(2,'0') + ' 작성';
+
+// ---------- 사업유형별 데이터 정의 ----------
+const programs = {
+  public: {
+    maxScore: 45,
+    sections: [
+      {
+        type: 'step-grade',
+        title: '신체활동 능력',
+        max: 15,
+        items: [{ id: 'physical_pub', label: '신체활동 능력', desc: '면접장 출입 시 보행속도·균형감·하지근력 종합 관찰 (지팡이·실버카트 등 보조도구 사용 여부 참고)', max: 15 }]
+      },
+      {
+        type: 'step-grade',
+        title: '의사소통 능력',
+        max: 15,
+        items: [{ id: 'comm_pub', label: '의사소통 능력', desc: '면담 시 말하기·듣기 및 의사소통이 원활한지 판단', max: 15 }]
+      },
+      {
+        type: 'radio',
+        title: '세대 구성',
+        max: 5,
+        name: 'household_pub',
+        desc: '주민등록등본 기준으로 점수 배정',
+        items: [
+          { value: '5', score: 5, label: '경제적 능력이 없는 가족과 동거하는 노인가구', desc: '노부모와 동거 / 18세 미만 직계비속과 동거(조손가구) 등' },
+          { value: '3', score: 3, label: '노인독신가구', desc: '' },
+          { value: '1', score: 1, label: '노인부부가구 (2명)', desc: '' },
+          { value: '0', score: 0, label: '경제적 능력이 있는 가족과 동거 / 기타', desc: '가족이 아닌 자와 동거하는 경우 등', checked: true }
+        ]
+      },
+      {
+        type: 'check',
+        title: '신규 참여',
+        max: 5,
+        items: [{ id: 'new2026_pub', label: '신규 참여 해당', points: 5, desc: "'25년 사업 미참여자는 신규 참여자에 해당" }]
+      },
+      {
+        type: 'check',
+        title: '폐지수집 노인',
+        max: 5,
+        items: [{ id: 'wastepicker_pub', label: '폐지수집 노인 해당', points: 5, desc: "'24년 이후 지자체 전수조사 명단 포함 기준" }]
+      }
+    ],
+    note: '참여자격: 차상위계층 또는 65세 이상 기초연금수급자만 참여 가능.'
+  },
+  capacity: {
+    maxScore: 100,
+    sections: [
+      {
+        type: 'count3',
+        title: '신체활동 능력',
+        max: 20,
+        id: 'physical',
+        desc: '다음 3가지 항목 중 충족 개수에 따라 점수 부여',
+        checkItems: [
+          { id: 'walk', label: '보행능력' },
+          { id: 'sitstand', label: '의자에 앉았다 일어서기 (5회 연속)' },
+          { id: 'reach', label: '머리보다 높은 곳에 손 뻗쳐 닿기' }
+        ],
+        scoring: [
+          { count: 3, points: 20, label: '3가지 충족' },
+          { count: 2, points: 10, label: '2가지 충족' },
+          { count: 0, points: 0, label: '1가지 이하' }
+        ]
+      },
+      {
+        type: 'grade-sum',
+        title: '의사소통 능력',
+        max: 20,
+        items: [
+          { id: 'comm_deliver', label: '의사전달 능력', max: 10, midPoints: 5, desc: '자신의 생각을 분명하고 조리 있게 표현하는가' },
+          { id: 'comm_listen', label: '경청 능력', max: 10, midPoints: 5, desc: '면접관의 말을 끝까지 듣고 질문에 맞게 답하는가' }
+        ]
+      },
+      {
+        type: 'grade-sum',
+        title: '태도 및 대인관계',
+        max: 20,
+        items: [
+          { id: 'attitude_active', label: '적극성 및 친절', max: 10, midPoints: 5, desc: '직무 수행 의지가 강하고 태도가 친절한가' },
+          { 
+            id: 'attitude_coop', 
+            label: '협력 및 갈등해결 능력', 
+            max: 10, 
+            midPoints: 5, 
+            desc: '협력적 태도, 갈등 상황 대처 능력',
+            questions: {
+              coop: ['아무도 떠맡지 않으려고 했던 일을 처리해야 했던 경험이 있으신가요?', '나와 생각이 다른 사람을 만나면 어떻게 대처하시나요?'],
+              conflict: ['상대방이 화를 낼 때 어떻게 응대하시나요?', '나이가 어린 사람과 갈등이 발생하면 어떻게 해결하시겠습니까?']
+            }
+          }
+        ]
+      },
+      {
+        type: 'grade-sum',
+        title: '업무수행 능력',
+        max: 10,
+        items: [{ id: 'work', label: '업무수행 능력', max: 10, midPoints: 5, desc: '지원 업무에 대한 이해도, 관련 경험·지식' }]
+      },
+      {
+        type: 'radio',
+        title: '소득 수준',
+        max: 15,
+        name: 'income',
+        desc: '연령에 맞는 항목 1개를 선택하세요',
+        items: [
+          { value: '15-young', score: 15, label: '60~64세 — 차상위계층 자격 있음', desc: '' },
+          { value: '15-old', score: 15, label: '65세 이상 — 소득인정액 0원', desc: '' },
+          { value: '10', score: 10, label: '65세 이상 — 소득인정액 0원 초과 ~ 기초연금 수급', desc: '' },
+          { value: '0', score: 0, label: '해당 없음', desc: '60~64세 차상위 없음 또는 65세 이상 기초연금 미수급', checked: true }
+        ]
+      },
+      {
+        type: 'radio',
+        title: '세대 구성',
+        max: 10,
+        name: 'household',
+        items: [
+          { value: '10', label: '경제적 능력이 없는 가족과 동거하는 노인 가구', desc: '' },
+          { value: '8', label: '노인 독신가구', desc: '' },
+          { value: '5', label: '노인부부가구 (2명)', desc: '' },
+          { value: '0', label: '경제적 능력이 있는 가족과 동거 / 기타', desc: '가족이 아닌 자와 동거하는 경우 등', checked: true }
+        ]
+      },
+      {
+        type: 'check',
+        title: '신규 참여',
+        max: 5,
+        items: [
+          { id: 'new2026', label: '2025년도 미참여자', points: 5, desc: '' },
+          { id: 'new2026_idolbom', label: "'25년 아이돌봄지원 시범사업으로만 참여", points: 5, desc: '신규참여 인정' }
+        ],
+        exclusiveGroup: true
+      },
+      {
+        type: 'mixed-bonus',
+        title: '기타 가점',
+        max: 30,
+        groups: [
+          {
+            kind: 'radio',
+            name: 'license',
+            label: '관련분야 자격증/교육 (가점)',
+            desc: '국가자격 또는 국비 직업훈련 이수증만 인정',
+            items: [
+              { value: '10', label: '자격증/교육이수증 2개 이상 보유', sub: '10점' },
+              { value: '5', label: '자격증/교육이수증 1개 보유', sub: '5점' },
+              { value: '10ic', label: "'25년 아이돌봄 양성교육 수료", sub: '10점' },
+              { value: '0', label: '없음', sub: '0점', checked: true }
+            ]
+          },
+          { kind: 'check', id: 'career', label: '관련분야 경력 (가점)', desc: '직업적 경력 증빙 가능 수반', points: 5 },
+          {
+            kind: 'radio',
+            name: 'disability_employ',
+            label: '장애인 / 취업지원 대상자 (택1)',
+            desc: '중복 시 유리한 가점 1개만 적용 (최대 10점)',
+            items: [
+              { value: '10', label: '취업지원 대상자 (고배점)', sub: '10점' },
+              { value: '5e', label: '취업지원 대상자 (저배점)', sub: '5점' },
+              { value: '5d', label: '장애인', sub: '5점' },
+              { value: '0', label: '해당 없음', sub: '0점', checked: true }
+            ]
+          },
+          { kind: 'check', id: 'wastepicker', label: '폐지수집 노인 (가점)', points: 5 }
+        ]
+      }
+    ]
+  },
+  community: {
+    maxScore: 100,
+    sections: [
+      {
+        type: 'grade3',
+        title: '활동 역량',
+        max: 30,
+        items: [
+          { id: 'physical', label: '신체활동능력', max: 10, desc: '보행속도, 균형감 등 종합 판단' },
+          { id: 'comm', label: '의사소통능력', max: 10, desc: '면담 시 소통 원활성 판단' },
+          { id: 'attitude', label: '태도 및 대인관계', max: 10, desc: '책임감, 참여 의욕 등 평가' }
+        ]
+      },
+      {
+        type: 'radio',
+        title: '소득 수준 (공적수급 여부)',
+        max: 20,
+        name: 'income_c',
+        items: [
+          { value: '20-young', score: 20, label: '60~64세 — 차상위계층 자격 있음', desc: '' },
+          { value: '20-old', score: 20, label: '65세 이상 — 소득인정액 0원', desc: '' },
+          { value: '10', score: 10, label: '65세 이상 — 소득인정액 0원 초과 (기초연금 수급)', desc: '' },
+          { value: '0', score: 0, label: '해당 없음', checked: true }
+        ]
+      },
+      {
+        type: 'radio',
+        title: '세대 구성',
+        max: 10,
+        name: 'household_c',
+        items: [
+          { value: '10', score: 10, label: '경제적 능력이 없는 가족과 동거하는 노인가구', desc: '' },
+          { value: '8', score: 8, label: '노인독신가구', desc: '' },
+          { value: '5', score: 5, label: '노인부부가구 (2명)', desc: '' },
+          { value: '0', score: 0, label: '경제적 능력이 있는 가족과 동거 / 기타', checked: true }
+        ]
+      },
+      {
+        type: 'check',
+        title: '신규 참여 여부',
+        max: 5,
+        items: [{ id: 'new2026_c', label: '신규 해당', points: 5, desc: "'25년 사업 미참여자" }]
+      },
+      {
+        type: 'radio',
+        title: '관련분야 경력',
+        max: 25,
+        name: 'career_c',
+        items: [
+          { value: '25', score: 25, label: '7년 이상', desc: '' },
+          { value: '20', score: 20, label: '5년 이상', desc: '' },
+          { value: '15', score: 15, label: '3년 이상', desc: '' },
+          { value: '10', score: 10, label: '1년 이상', desc: '' },
+          { value: '5', score: 5, label: '1년 미만', desc: '' },
+          { value: '0', score: 0, label: '해당 없음', checked: true }
+        ]
+      },
+      {
+        type: 'radio',
+        title: '관련분야 자격증 / 교육',
+        max: 10,
+        name: 'license_c',
+        items: [
+          { value: '10', score: 10, label: '자격증 소지자', desc: '' },
+          { value: '5', score: 5, label: '교육 이수자', desc: '' },
+          { value: '0', score: 0, label: '해당 없음', checked: true }
+        ]
+      },
+      {
+        type: 'mixed-bonus',
+        title: '기타 가점',
+        max: 10,
+        groups: [
+          {
+            kind: 'radio',
+            name: 'disability_employ_c',
+            label: '장애인 및 취업지원 대상자 (택1)',
+            items: [
+              { value: '10', label: '취업지원 대상자 (고배점)', sub: '10점' },
+              { value: '5e', label: '취업지원 대상자 (저배점)', sub: '5점' },
+              { value: '5d', label: '장애인', sub: '5점' },
+              { value: '0', label: '해당 없음', checked: true }
+            ]
+          },
+          { kind: 'check', id: 'wastepicker_c', label: '폐지수집 노인', points: 5 }
+        ]
+      }
+    ]
+  }
+};
+
+let currentProgram = 'public';
+const gradeState = {};
+let lastResult = null;
+let isIntroActive = true; 
+
+function gradeRatio(grade) {
+  if (grade === 'high') return 1.0;
+  if (grade === 'mid') return 0.6;
+  if (grade === 'low') return 0.3;
+  return 0;
+}
+
+function renderQuestions(item) {
+  if (!item.questions) return '';
+  let qHtml = `<div class="question-box">`;
+  
+  if (item.questions.coop && item.questions.coop.length > 0) {
+    qHtml += `<div class="question-group">
+      <div class="question-group-title" style="color: var(--stamp-text);">🤝 협력성 질문 예시</div>`;
+    item.questions.coop.forEach(q => { qHtml += `<p style="padding-left: 4px; color: var(--ink-soft); font-size:12.5px;">• ${q}</p>`; });
+    qHtml += `</div>`;
+  }
+  
+  if (item.questions.conflict && item.questions.conflict.length > 0) {
+    qHtml += `<div class="question-group" style="margin-top: 8px;">
+      <div class="question-group-title" style="color: var(--accent);">⚠️ 갈등해결 질문 예시</div>`;
+    item.questions.conflict.forEach(q => { qHtml += `<p style="padding-left: 4px; color: var(--ink-soft); font-size:12.5px;">• ${q}</p>`; });
+    qHtml += `</div>`;
+  }
+  
+  qHtml += `</div>`;
+  return qHtml;
+}
+
+function renderForm() {
+  const root = document.getElementById('form-root');
+  const program = programs[currentProgram];
+  let html = '';
+
+  program.sections.forEach((section, sIdx) => {
+    html += `<div class="section"><div class="section-head"><span class="title">${section.title}</span><span class="points">배점 ${section.max}점</span></div>`;
+
+    if (section.type === 'grade' || section.type === 'grade3') {
+      section.items.forEach(item => {
+        html += `<div class="item-card">
+          <p class="item-title">${item.label}</p>
+          <p class="item-desc">${item.desc}</p>
+          ${renderQuestions(item)}
+          <div class="choice-row">
+            <button type="button" class="choice-btn" data-grade-id="${item.id}" data-grade="high">상<span class="pt">${item.max}점</span></button>
+            <button type="button" class="choice-btn" data-grade-id="${item.id}" data-grade="mid">중<span class="pt">${Math.round(item.max*0.6)}점</span></button>
+            <button type="button" class="choice-btn" data-grade-id="${item.id}" data-grade="low">하<span class="pt">${Math.round(item.max*0.3)}점</span></button>
+          </div>
+        </div>`;
+      });
+    }
+
+    if (section.type === 'grade-sum') {
+      section.items.forEach(item => {
+        const mid = item.midPoints !== undefined ? item.midPoints : Math.round(item.max / 2);
+        html += `<div class="item-card">
+          <p class="item-title">${item.label}</p>
+          <p class="item-desc">${item.desc}</p>
+          ${renderQuestions(item)}
+          <div class="choice-row">
+            <button type="button" class="choice-btn" data-grade-id="${item.id}" data-grade="high" data-grade-pts="${item.max}">상<span class="pt">${item.max}점</span></button>
+            <button type="button" class="choice-btn" data-grade-id="${item.id}" data-grade="mid" data-grade-pts="${mid}">중<span class="pt">${mid}점</span></button>
+            <button type="button" class="choice-btn" data-grade-id="${item.id}" data-grade="low" data-grade-pts="0">하<span class="pt">0점</span></button>
+          </div>
+        </div>`;
+      });
+    }
+
+    if (section.type === 'step-grade') {
+      section.items.forEach(item => {
+        const steps = [];
+        for (let v = item.max; v >= 0; v -= 3) steps.push(v);
+        html += `<div class="item-card">
+          <p class="item-desc">${item.desc}</p>
+          ${renderQuestions(item)}
+          <div class="choice-row">`;
+        steps.forEach(v => {
+          html += `<button type="button" class="choice-btn" data-step-id="${item.id}" data-step-val="${v}">${v}<span class="pt">점</span></button>`;
+        });
+        html += `</div></div>`;
+      });
+    }
+
+    if (section.type === 'count3') {
+      html += `<div class="item-card">
+        <p class="item-desc">${section.desc}</p>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">`;
+      section.checkItems.forEach(ci => {
+        html += `<label class="check-row" style="margin-bottom:0;">
+          <input type="checkbox" data-count3-id="${section.id}" data-count3-item="${ci.id}" />
+          <span class="check-label">${ci.label}</span>
+        </label>`;
+      });
+      html += `</div>
+        <div class="choice-row" style="opacity:0.7; pointer-events:none;">`;
+      section.scoring.forEach(s => {
+        html += `<div class="choice-btn" data-count3-score="${section.id}" data-min-count="${s.count}">${s.label}<span class="pt">${s.points}점</span></div>`;
+      });
+      html += `</div></div>`;
+    }
+
+    if (section.type === 'radio') {
+      html += `<div class="item-card">`;
+      if (section.desc) html += `<p class="item-desc">${section.desc}</p>`;
+      section.items.forEach((opt, i) => {
+        const scoreVal = (opt.score !== undefined) ? opt.score : opt.value;
+        html += `<label class="check-row" style="cursor:pointer;">
+          <input type="radio" name="${section.name}" value="${opt.value}" data-score="${scoreVal}" ${opt.checked ? 'checked' : ''} />
+          <span class="check-label">${opt.label}${opt.desc ? `<span class="check-desc">${opt.desc}</span>` : ''}</span>
+          <span class="check-pt">${scoreVal}점</span>
+        </label>`;
+      });
+      html += `</div>`;
+    }
+
+    if (section.type === 'check') {
+      section.items.forEach(item => {
+        html += `<label class="check-row">
+          <input type="checkbox" data-check-id="${item.id}" data-points="${item.points}" ${section.exclusiveGroup ? `data-exclusive-group="${section.title}"` : ''} />
+          <span class="check-label">${item.label}${item.desc ? `<span class="check-desc">${item.desc}</span>` : ''}</span>
+          <span class="check-pt">+${item.points}점</span>
+        </label>`;
+      });
+    }
+
+    if (section.type === 'mixed-bonus') {
+      section.groups.forEach(group => {
+        if (group.kind === 'radio') {
+          html += `<div class="item-card">
+            <p class="item-title">${group.label}</p>
+            ${group.desc ? `<p class="item-desc">${group.desc}</p>` : ''}
+            <div class="choice-row">`;
+          group.items.forEach(opt => {
+            html += `<label class="choice-btn" style="display:flex; flex-direction:column; cursor:pointer;">
+              <input type="radio" name="${group.name}" value="${opt.value}" ${opt.checked ? 'checked' : ''} style="display:none;" />
+              <span>${opt.label}</span><span class="pt">${opt.sub}</span>
+            </label>`;
+          });
+          html += `</div></div>`;
+        }
+        if (group.kind === 'check') {
+          html += `<label class="check-row">
+            <input type="checkbox" data-check-id="${group.id}" data-points="${group.points}" />
+            <span class="check-label">${group.label}${group.desc ? `<span class="check-desc">${group.desc}</span>` : ''}</span>
+            <span class="check-pt">+${group.points}점</span>
+          </label>`;
+        }
+      });
+    }
+
+    html += `</div>`;
+  });
+
+  if (program.note) {
+    html += `<div class="note">${program.note}</div>`;
+  }
+
+  root.innerHTML = html;
+  bindEvents();
+  calcTotal();
+}
+
+function bindEvents() {
+  document.querySelectorAll('.choice-btn[data-grade-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.gradeId;
+      const grade = btn.dataset.grade;
+      gradeState[id] = grade;
+      document.querySelectorAll(`.choice-btn[data-grade-id="${id}"]`).forEach(b => {
+        b.classList.toggle('selected', b.dataset.grade === grade);
+      });
+      calcTotal();
+    });
+  });
+
+  document.querySelectorAll('.choice-btn[data-step-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.stepId;
+      const val = btn.dataset.stepVal;
+      gradeState[id] = val;
+      document.querySelectorAll(`.choice-btn[data-step-id="${id}"]`).forEach(b => {
+        b.classList.toggle('selected', b.dataset.stepVal === val);
+      });
+      calcTotal();
+    });
+  });
+
+  document.querySelectorAll('.choice-btn input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const name = radio.name;
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+        r.closest('.choice-btn').classList.toggle('selected', r.checked);
+      });
+      calcTotal();
+    });
+  });
+
+  document.querySelectorAll('input[type="radio"]:not(.choice-btn input)').forEach(radio => {
+    radio.addEventListener('change', calcTotal);
+  });
+
+  document.querySelectorAll('input[data-count3-id]').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const sectionId = chk.dataset.count3Id;
+      const checkedCount = document.querySelectorAll(`input[data-count3-id="${sectionId}"]:checked`).length;
+      document.querySelectorAll(`[data-count3-score="${sectionId}"]`).forEach(el => {
+        const minCount = +el.dataset.minCount;
+        el.classList.toggle('selected', checkedCount >= minCount && (minCount === 3 ? checkedCount === 3 : minCount === 2 ? checkedCount === 2 : checkedCount <= 1));
+      });
+      calcTotal();
+    });
+  });
+
+  document.querySelectorAll('input[data-exclusive-group]').forEach(chk => {
+    chk.addEventListener('change', () => {
+      if (chk.checked) {
+        const group = chk.dataset.exclusiveGroup;
+        document.querySelectorAll(`input[data-exclusive-group="${group}"]`).forEach(other => {
+          if (other !== chk) other.checked = false;
+        });
+      }
+      calcTotal();
+    });
+  });
+
+  document.querySelectorAll('input[type="checkbox"][data-check-id]').forEach(chk => {
+    chk.addEventListener('change', calcTotal);
+  });
+
+  document.querySelectorAll('.choice-btn input[type="radio"]:checked').forEach(r => {
+    r.closest('.choice-btn').classList.add('selected');
+  });
+}
+
+function calcTotal() {
+  const program = programs[currentProgram];
+  let total = 0;
+  const lines = [];
+
+  program.sections.forEach(section => {
+    if (section.type === 'grade' || section.type === 'grade3') {
+      let sectionTotal = 0;
+      section.items.forEach(item => {
+        const grade = gradeState[item.id];
+        const pts = Math.round(item.max * gradeRatio(grade));
+        sectionTotal += pts;
+        const gLabel = grade === 'high' ? '상' : grade === 'mid' ? '중' : grade === 'low' ? '하' : '미평가';
+        lines.push({ text: `${item.label}: ${gLabel}`, pts: `${pts}/${item.max}점` });
+      });
+      total += sectionTotal;
+      lines.push({ text: `${section.title} 소계`, pts: `${sectionTotal}/${section.max}점`, subtotal: true });
+    }
+
+    if (section.type === 'grade-sum') {
+      let sectionTotal = 0;
+      section.items.forEach(item => {
+        const grade = gradeState[item.id];
+        const mid = item.midPoints !== undefined ? item.midPoints : Math.round(item.max / 2);
+        const pts = grade === 'high' ? item.max : grade === 'mid' ? mid : 0;
+        sectionTotal += pts;
+        const gLabel = grade === 'high' ? '상' : grade === 'mid' ? '중' : grade === 'low' ? '하' : '미평가';
+        lines.push({ text: `${item.label}: ${gLabel}`, pts: `${pts}/${item.max}점`, scale: `상${item.max}/중${mid}/하0`, subtotal: true });
+      });
+      total += sectionTotal;
+    }
+
+    if (section.type === 'step-grade') {
+      let sectionTotal = 0;
+      section.items.forEach(item => {
+        const val = gradeState[item.id];
+        const pts = val !== undefined ? +val : 0;
+        sectionTotal += pts;
+        lines.push({ text: `${item.label}`, pts: `${pts}/${item.max}점`, subtotal: true });
+      });
+      total += sectionTotal;
+    }
+
+    if (section.type === 'count3') {
+      const checkedItems = section.checkItems.filter(ci =>
+        document.querySelector(`input[data-count3-id="${section.id}"][data-count3-item="${ci.id}"]`)?.checked
+      );
+      const checkedCount = checkedItems.length;
+      let pts = 0;
+      let label = '1가지 이하 충족';
+      if (checkedCount === 3) { pts = 20; label = '3가지 충족'; }
+      else if (checkedCount === 2) { pts = 10; label = '2가지 충족'; }
+      total += pts;
+      const itemNames = checkedItems.map(ci => ci.label).join(', ') || '없음';
+      lines.push({ text: `${section.title}: ${label}`, pts: `${pts}/${section.max}점`, subtotal: true, scale: '①②③ 3가지충족(20)/2가지(10)/1가지이하(0)', detail: `충족항목: ${itemNames}`, kakaoText: section.title });
+    }
+
+    if (section.type === 'radio') {
+      const checked = document.querySelector(`input[name="${section.name}"]:checked`);
+      const val = checked ? +checked.dataset.score : 0;
+      const optLabel = checked ? checked.closest('label').querySelector('.check-label').textContent.trim() : '미선택';
+      total += val;
+      lines.push({ text: `${section.title}: ${optLabel.split('\n')[0]}`, pts: `${val}점`, subtotal: true });
+    }
+
+    if (section.type === 'check') {
+      let sectionTotal = 0;
+      if (section.exclusiveGroup) {
+        const checkedOne = section.items.find(item => {
+          const chk = document.querySelector(`input[data-check-id="${item.id}"]`);
+          return chk && chk.checked;
+        });
+        sectionTotal = checkedOne ? checkedOne.points : 0;
+      } else {
+        section.items.forEach(item => {
+          const chk = document.querySelector(`input[data-check-id="${item.id}"]`);
+          const pts = chk && chk.checked ? item.points : 0;
+          sectionTotal += pts;
+        });
+      }
+      total += sectionTotal;
+      lines.push({ text: `${section.title}`, pts: `${sectionTotal}점`, subtotal: true });
+    }
+
+    if (section.type === 'mixed-bonus') {
+      let sectionTotal = 0;
+      section.groups.forEach(group => {
+        if (group.kind === 'radio') {
+          const checked = document.querySelector(`input[name="${group.name}"]:checked`);
+          const val = checked ? +checked.value.replace(/[a-z]/g, '') : 0;
+          sectionTotal += val;
+          const optLabel = checked ? checked.closest('label').querySelector('span').textContent.trim() : '미선택';
+          lines.push({ text: `· ${group.label}: ${optLabel}`, pts: `${val}점` });
+        }
+        if (group.kind === 'check') {
+          const chk = document.querySelector(`input[data-check-id="${group.id}"]`);
+          const pts = chk && chk.checked ? group.points : 0;
+          sectionTotal += pts;
+          lines.push({ text: `· ${group.label}`, pts: `${pts}점` });
+        }
+      });
+      total += sectionTotal;
+      lines.push({ text: `${section.title} 소계`, pts: `${sectionTotal}/${section.max}점`, subtotal: true });
+    }
+  });
+
+  document.getElementById('total-score').textContent = Math.round(total);
+  document.getElementById('total-max').textContent = `/ ${program.maxScore}점`;
+
+  const breakdownEl = document.getElementById('breakdown');
+  breakdownEl.innerHTML = lines.map(l =>
+    `<div class="line ${l.subtotal ? 'subtotal' : ''}"><span>${l.text}</span><span>${l.pts}</span></div>`
+  ).join('');
+
+  lastResult = { total: Math.round(total), max: program.maxScore, lines };
+}
+
+function changeProgram(programKey) {
+  currentProgram = programKey;
+  document.querySelectorAll('.program-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.program === programKey);
+  });
+  for (const key in gradeState) delete gradeState[key];
+  renderForm();
+}
+
+document.querySelectorAll('.program-btn').forEach(btn => {
+  btn.addEventListener('click', () => { changeProgram(btn.dataset.program); });
+});
+
+document.querySelectorAll('.intro-rect-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const targetProgram = btn.dataset.program;
+    changeProgram(targetProgram);
+    isIntroActive = false;
+    document.getElementById('intro-screen').classList.add('hidden');
+    window.scrollTo({ top: 0 });
+  });
+});
+
+document.getElementById('to-main-btn').addEventListener('click', () => {
+  isIntroActive = true;
+  lastTime = performance.now();
+  document.getElementById('intro-screen').classList.remove('hidden');
+  resize();
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-team').value = '';
+  document.getElementById('p-date').value = '';
+  document.getElementById('memo').value = '';
+  for (const key in gradeState) delete gradeState[key];
+  renderForm();
+});
+
+document.getElementById('print-btn').addEventListener('click', () => { window.print(); });
+
+function buildKakaoText() {
+  const name = document.getElementById('p-name').value.trim() || '(성명 미입력)';
+  const team = document.getElementById('p-team').value.trim() || '(사업단 미입력)';
+  const date = document.getElementById('p-date').value.trim() || '(평가일 미입력)';
+  const programLabels = { public: '공익활동(공공형)', capacity: '역량활용(사회서비스형)', community: '공동체사업단(민간형)' };
+  const programLabel = programLabels[currentProgram] || currentProgram;
+
+  let text = `[참여자 선발 평가표]\n사업유형: ${programLabel}\n성명: ${name}\n지원 사업단: ${team}\n평가일: ${date}\n\n`;
+  if (lastResult) {
+    lastResult.lines.forEach(l => {
+      const displayText = l.kakaoText || l.text;
+      if (l.subtotal) text += `\n▶ ${displayText}: ${l.pts}\n`;
+      else text += `  - ${displayText}: ${l.pts}\n`;
+    });
+    text += `\n총점: ${lastResult.total} / ${lastResult.max}점`;
+  }
+  const memo = document.getElementById('memo').value.trim();
+  if (memo) text += `\n\n[메모]\n${memo}`;
+  return text;
+}
+
+function copyToClipboard() {
+  const text = buildKakaoText();
+  const btn = document.getElementById('copy-btn');
+  function showCopied() {
+    const original = btn.textContent;
+    btn.textContent = '복사 완료';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1500);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(showCopied).catch(() => { fallbackCopy(text, showCopied); });
+  } else {
+    fallbackCopy(text, showCopied);
+  }
+}
+
+function fallbackCopy(text, onSuccess) {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try { document.execCommand('copy'); onSuccess(); } catch (e) { alert('복사에 실패했습니다.\n\n' + text); }
+  document.body.removeChild(textarea);
+}
+
+document.getElementById('copy-btn').addEventListener('click', copyToClipboard);
+
+
+// ---------- 플러터링 입자 인터랙션 스크립트 엔진 ----------
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let width = 0, height = 0, dpr = 1;
+const mouse = { x: -9999, y: -9999, active: false };
+const REPULSE_RADIUS = 140;
+const REPULSE_STRENGTH = 2.8;
+const SPRING = 0.045;
+const DAMPING = 0.82;
+const JITTER = 0.35;
+const TEXT_LINES = ["인천영종구", "노인인력개발센터"];
+const SAMPLE_STEP = 4;
+const MAX_PARTICLES = 12000;
+const FONT_FAMILY = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+class Particle {
+  constructor(homeX, homeY) {
+    this.homeX = homeX;
+    this.homeY = homeY;
+    this.x = homeX;
+    this.y = homeY;
+    this.vx = 0;
+    this.vy = 0;
+    this.phase = Math.random() * Math.PI * 2;
+    this.size = 1.1 + Math.random() * 1.2;
+    this.hue = 135 + Math.random() * 25; 
+  }
+
+  update(dt) {
+    const dx = this.x - mouse.x;
+    const dy = this.y - mouse.y;
+    const dist = Math.hypot(dx, dy) || 0.001;
+
+    if (mouse.active && dist < REPULSE_RADIUS) {
+      const t = 1 - dist / REPULSE_RADIUS;
+      const ease = t * t * (3 - 2 * t);
+      const force = (REPULSE_STRENGTH * ease) / dist;
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const wobble = Math.sin(performance.now() * 0.004 + this.phase) * JITTER * ease;
+      this.vx += nx * force * 12 + (-ny) * wobble;
+      this.vy += ny * force * 12 + nx * wobble;
+    }
+
+    const toHomeX = this.homeX - this.x;
+    const toHomeY = this.homeY - this.y;
+    this.vx += toHomeX * SPRING;
+    this.vy += toHomeY * SPRING;
+    this.vx *= DAMPING;
+    this.vy *= DAMPING;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+  }
+
+  draw() {
+    const speed = Math.hypot(this.vx, this.vy);
+    const alpha = 0.35 + Math.min(speed * 0.08, 0.65);
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${this.hue}, 75%, 68%, ${alpha})`;
+    ctx.fill();
+  }
+}
+
+let particles = [];
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.width = width + "px";
+  canvas.style.height = height + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildParticles();
+}
+
+function measureLines(octx, lines, fontSize) {
+  octx.font = `700 ${fontSize}px ${FONT_FAMILY}`;
+  let maxW = 0;
+  for (const line of lines) { maxW = Math.max(maxW, octx.measureText(line).width); }
+  return { maxW, totalH: fontSize * 1.22 * lines.length, lineHeight: fontSize * 1.22 };
+}
+
+function fitFontSize(octx, lines) {
+  let size = Math.min(width * 0.11, height * 0.14);
+  for (let i = 0; i < 24; i++) {
+    const { maxW, totalH } = measureLines(octx, lines, size);
+    if (maxW <= width * 0.9 && totalH <= height * 0.55) return size;
+    size *= 0.92;
+  }
+  return Math.max(18, size);
+}
+
+function sampleTextPoints(lines) {
+  const off = document.createElement("canvas");
+  off.width = width; off.height = height;
+  const octx = off.getContext("2d", { willReadFrequently: true });
+  const fontSize = fitFontSize(octx, lines);
+  const { lineHeight } = measureLines(octx, lines, fontSize);
+  const blockH = lineHeight * lines.length;
+  
+  // [수정항목] 크기는 유지하되, 전체 높이 기준 하단 영역으로 재배치 (하단 여백 140px 부여)
+  const startY = height - blockH - 140 + fontSize * 0.88;
+
+  octx.fillStyle = "#000";
+  octx.textAlign = "center";
+  octx.textBaseline = "alphabetic";
+  octx.font = `700 ${fontSize}px ${FONT_FAMILY}`;
+  lines.forEach((line, i) => { octx.fillText(line, width / 2, startY + i * lineHeight); });
+
+  const { data } = octx.getImageData(0, 0, width, height);
+  const points = [];
+  for (let y = 0; y < height; y += SAMPLE_STEP) {
+    for (let x = 0; x < width; x += SAMPLE_STEP) {
+      if (data[(y * width + x) * 4 + 3] > 140) {
+        points.push({ x: x + (Math.random() - 0.5) * SAMPLE_STEP * 0.6, y: y + (Math.random() - 0.5) * SAMPLE_STEP * 0.6 });
+      }
+    }
+  }
+  return points;
+}
+
+function buildParticles() {
+  const points = sampleTextPoints(TEXT_LINES);
+  if (points.length === 0) return;
+  const use = points.length > MAX_PARTICLES ? points.sort(() => Math.random() - 0.5).slice(0, MAX_PARTICLES) : points;
+  particles = use.map((pt) => new Particle(pt.x, pt.y));
+}
+
+function drawGlow() {
+  if (!mouse.active) return;
+  const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, REPULSE_RADIUS);
+  g.addColorStop(0, "rgba(100, 220, 150, 0.08)");
+  g.addColorStop(0.5, "rgba(70, 170, 110, 0.02)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, height);
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  if (!isIntroActive) { requestAnimationFrame(loop); return; }
+  const dt = Math.min((now - lastTime) / 16.67, 2);
+  lastTime = now;
+
+  ctx.fillStyle = "rgba(10, 18, 14, 0.22)"; 
+  ctx.fillRect(0, 0, width, height);
+  drawGlow();
+  for (const p of particles) { p.update(dt); p.draw(); }
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("mousemove", (e) => {
+  if (!isIntroActive) return;
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left; mouse.y = e.clientY - rect.top; mouse.active = true;
+});
+window.addEventListener("mouseleave", () => { mouse.active = false; mouse.x = -9999; mouse.y = -9999; });
+window.addEventListener("touchmove", (e) => {
+  if (!isIntroActive) return;
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.touches[0].clientX - rect.left; mouse.y = e.touches[0].clientY - rect.top; mouse.active = true;
+}, { passive: true });
+window.addEventListener("touchend", () => { mouse.active = false; });
+window.addEventListener("resize", resize);
+
+renderForm();
+document.fonts.ready.then(() => { resize(); requestAnimationFrame(loop); });
+</script>
+</body>
+</html>
